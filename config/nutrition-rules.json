@@ -1,0 +1,65 @@
+{
+  "defaultRuleset": "普通",
+  "rulesets": {
+    "普通": {
+      "description": "普通饮食营养规则",
+      "rules": [
+        { "nutrient": "calories", "minPercent": -10, "maxPercent": 10, "description": "热量容差±10%" },
+        { "nutrient": "protein", "minPercent": -15, "maxPercent": 15, "description": "蛋白质容差±15%" },
+        { "nutrient": "fat", "minPercent": -15, "maxPercent": 15, "description": "脂肪容差±15%" },
+        { "nutrient": "carbohydrate", "minPercent": -15, "maxPercent": 15, "description": "碳水化合物容差±15%" },
+        { "nutrient": "sodium", "minPercent": -20, "maxPercent": 20, "description": "盐容差±20%" }
+      ]
+    },
+    "糖尿病": {
+      "description": "糖尿病饮食营养规则（更严格的碳水和热量控制）",
+      "rules": [
+        { "nutrient": "calories", "minPercent": -5, "maxPercent": 5, "description": "糖尿病：热量容差±5%" },
+        { "nutrient": "protein", "minPercent": -15, "maxPercent": 15, "description": "蛋白质容差±15%" },
+        { "nutrient": "fat", "minPercent": -15, "maxPercent": 15, "description": "脂肪容差±15%" },
+        { "nutrient": "carbohydrate", "minPercent": -10, "maxPercent": 10, "description": "糖尿病：碳水化合物容差±10%" },
+        { "nutrient": "sodium", "minPercent": -20, "maxPercent": 20, "description": "盐容差±20%" }
+      ]
+    },
+    "肾病": {
+      "description": "肾病饮食营养规则（更严格的蛋白质和钠控制）",
+      "rules": [
+        { "nutrient": "calories", "minPercent": -10, "maxPercent": 10, "description": "热量容差±10%" },
+        { "nutrient": "protein", "minPercent": -10, "maxPercent": 10, "description": "肾病：蛋白质容差±10%" },
+        { "nutrient": "fat", "minPercent": -15, "maxPercent": 15, "description": "脂肪容差±15%" },
+        { "nutrient": "carbohydrate", "minPercent": -15, "maxPercent": 15, "description": "碳水化合物容差±15%" },
+        { "nutrient": "sodium", "minPercent": -10, "maxPercent": 10, "description": "肾病：钠容差±10%" }
+      ]
+    },
+    "低盐": {
+      "description": "低盐饮食营养规则",
+      "rules": [
+        { "nutrient": "calories", "minPercent": -10, "maxPercent": 10, "description": "热量容差±10%" },
+        { "nutrient": "protein", "minPercent": -15, "maxPercent": 15, "description": "蛋白质容差±15%" },
+        { "nutrient": "fat", "minPercent": -15, "maxPercent": 15, "description": "脂肪容差±15%" },
+        { "nutrient": "carbohydrate", "minPercent": -15, "maxPercent": 15, "description": "碳水化合物容差±15%" },
+        { "nutrient": "sodium", "minPercent": -5, "maxPercent": 5, "description": "低盐：钠容差±5%" }
+      ]
+    },
+    "高蛋白": {
+      "description": "高蛋白饮食营养规则",
+      "rules": [
+        { "nutrient": "calories", "minPercent": -10, "maxPercent": 10, "description": "热量容差±10%" },
+        { "nutrient": "protein", "minPercent": -20, "maxPercent": 25, "description": "高蛋白：蛋白质容差-20%/+25%" },
+        { "nutrient": "fat", "minPercent": -15, "maxPercent": 15, "description": "脂肪容差±15%" },
+        { "nutrient": "carbohydrate", "minPercent": -15, "maxPercent": 15, "description": "碳水化合物容差±15%" },
+        { "nutrient": "sodium", "minPercent": -20, "maxPercent": 20, "description": "盐容差±20%" }
+      ]
+    },
+    "流质": {
+      "description": "流质饮食营养规则（容差放宽50%）",
+      "rules": [
+        { "nutrient": "calories", "minPercent": -15, "maxPercent": 15, "description": "流质：热量容差±15%" },
+        { "nutrient": "protein", "minPercent": -22, "maxPercent": 22, "description": "流质：蛋白质容差±22%" },
+        { "nutrient": "fat", "minPercent": -22, "maxPercent": 22, "description": "流质：脂肪容差±22%" },
+        { "nutrient": "carbohydrate", "minPercent": -22, "maxPercent": 22, "description": "流质：碳水化合物容差±22%" },
+        { "nutrient": "sodium", "minPercent": -30, "maxPercent": 30, "description": "流质：盐容差±30%" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "nutritionOrder": {
+    "patientId": "患者ID",
+    "admissionNo": "住院号",
+    "department": "科室",
+    "dietType": "饮食类型",
+    "calories": "热量(kcal)",
+    "protein": "蛋白质(g)",
+    "fat": "脂肪(g)",
+    "carbohydrate": "碳水化合物(g)",
+    "sodium": "盐(g)",
+    "orderTime": "医嘱时间"
+  },
+  "mealPlan": {
+    "patientId": "患者ID",
+    "admissionNo": "住院号",
+    "mealItemCode": "菜品编号",
+    "mealItemName": "菜品名称",
+    "calories": "热量(kcal)",
+    "protein": "蛋白质(g)",
+    "fat": "脂肪(g)",
+    "carbohydrate": "碳水化合物(g)",
+    "sodium": "盐(g)",
+    "mealTime": "配餐时间"
+  },
+  "deliveryConfirm": {
+    "patientId": "患者ID",
+    "admissionNo": "住院号",
+    "deliveryTime": "送餐时间",
+    "status": "签收状态",
+    "confirmMethod": "确认方式"
+  }
+}

@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>营养配餐验证报告 - <%= reportDate %></title>
+  <style>
+    /* ── 全局重置 ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --success: #34a853;
+      --success-bg: #e6f4ea;
+      --warning: #f9ab00;
+      --warning-bg: #fef7e0;
+      --danger: #ea4335;
+      --danger-bg: #fce8e6;
+      --critical-bg: #fce8e6;
+      --text: #202124;
+      --text-secondary: #5f6368;
+      --border: #dadce0;
+      --bg: #f8f9fa;
+      --card-bg: #ffffff;
+      --shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ── 报告容器 ─────────────────────────────────────── */
+    .report-container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+    /* ── 头部 ──────────────────────────────────────────── */
+    .report-header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #fff;
+      border-radius: 12px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: var(--shadow);
+    }
+    .report-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .report-subtitle { opacity: 0.88; font-size: 13px; }
+    .report-meta { text-align: right; font-size: 12px; opacity: 0.85; line-height: 1.8; }
+
+    /* ── 统计仪表盘 ─────────────────────────────────────── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      border-top: 4px solid var(--primary);
+      text-align: center;
+    }
+    .stat-card.success { border-top-color: var(--success); }
+    .stat-card.warning { border-top-color: var(--warning); }
+    .stat-card.danger  { border-top-color: var(--danger); }
+    .stat-card .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+    .stat-card .stat-label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .5px; }
+    .stat-card .stat-sub { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+    /* 合规率圆环 */
+    .compliance-ring {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 80px;
+      height: 80px;
+      position: relative;
+    }
+    .compliance-ring svg { transform: rotate(-90deg); }
+    .compliance-ring circle { fill: none; stroke-width: 8; }
+    .compliance-ring .bg { stroke: var(--border); }
+    .compliance-ring .fg {
+      stroke: var(--success);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s ease;
+    }
+    .compliance-ring .fg.warn  { stroke: var(--warning); }
+    .compliance-ring .fg.danger { stroke: var(--danger); }
+    .compliance-ring .ring-text {
+      position: absolute;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* ── 区块通用 ───────────────────────────────────────── */
+    .section-card {
+      background: var(--card-bg);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .section-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-body { padding: 20px; }
+
+    /* ── 严重程度徽章 ─────────────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .3px;
+    }
+    .badge-pass     { background: var(--success-bg); color: var(--success); }
+    .badge-warn     { background: var(--warning-bg); color: #b37700; }
+    .badge-error    { background: var(--danger-bg);  color: var(--danger); }
+    .badge-critical { background: #b71c1c; color: #fff; }
+
+    /* ── 违规表格 ─────────────────────────────────────────── */
+    .table-wrapper { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    thead tr {
+      background: var(--bg);
+    }
+    th {
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    th:hover { background: #e8eaed; }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tbody tr:hover { background: #fafafa; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .col-patient  { min-width: 90px; }
+    .col-status   { min-width: 80px; }
+    .col-dept     { min-width: 90px; }
+    .col-type     { min-width: 110px; }
+    .col-nutrient { min-width: 80px; }
+    .col-values   { min-width: 180px; }
+    .col-severity { min-width: 80px; }
+    .col-suggest  { min-width: 200px; font-size: 12px; color: var(--text-secondary); }
+
+    /* ── 科室分布 ─────────────────────────────────────────── */
+    .dept-chart { display: flex; flex-direction: column; gap: 12px; }
+    .dept-row { display: flex; align-items: center; gap: 12px; }
+    .dept-name { min-width: 90px; font-size: 13px; font-weight: 500; }
+    .dept-bar-wrap { flex: 1; background: var(--bg); border-radius: 4px; height: 22px; overflow: hidden; }
+    .dept-bar { height: 100%; border-radius: 4px; transition: width 1s ease; }
+    .dept-bar.ok    { background: var(--success); }
+    .dept-bar.warn  { background: var(--warning); }
+    .dept-bar.fail  { background: var(--danger); }
+    .dept-stats { min-width: 120px; font-size: 12px; color: var(--text-secondary); text-align: right; }
+    .dept-rate  { font-weight: 600; font-size: 13px; }
+
+    /* ── 营养素超标雷达 ────────────────────────────────────── */
+    .nutrient-radar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .nutrient-item {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 14px 16px;
+      border-left: 4px solid var(--border);
+    }
+    .nutrient-item.high-violation { border-left-color: var(--danger); background: #fff8f8; }
+    .nutrient-item.mid-violation  { border-left-color: var(--warning); background: #fffef5; }
+    .nutrient-item.low-violation  { border-left-color: var(--success); }
+    .nutrient-name { font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+    .nutrient-rate { font-size: 24px; font-weight: 700; color: var(--text); }
+    .nutrient-meta { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+    .nutrient-bar-wrap { background: var(--border); border-radius: 3px; height: 6px; margin-top: 8px; overflow: hidden; }
+    .nutrient-bar { height: 100%; border-radius: 3px; background: var(--danger); transition: width 1s ease; }
+    .nutrient-bar.ok    { background: var(--success); }
+    .nutrient-bar.warn  { background: var(--warning); }
+    .nutrient-bar.danger { background: var(--danger); }
+
+    /* ── 导出按钮 ─────────────────────────────────────────── */
+    .export-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 12px 20px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background .15s, box-shadow .15s;
+    }
+    .btn:hover { background: #f1f3f4; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-dark); box-shadow: 0 1px 3px rgba(26,115,232,.4); }
+
+    /* ── 筛选栏 ─────────────────────────────────────────── */
+    .filter-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 12px 20px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+    .filter-select, .filter-input {
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 13px;
+      background: var(--card-bg);
+      color: var(--text);
+    }
+    .filter-select:focus, .filter-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(26,115,232,.2);
+    }
+
+    /* ── 空状态 ─────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-secondary);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+    .empty-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+
+    /* ── 排序图标 ─────────────────────────────────────────── */
+    .sort-icon { margin-left: 4px; font-size: 10px; opacity: 0.5; }
+    th.sorted .sort-icon { opacity: 1; color: var(--primary); }
+
+    /* ── 响应式 ─────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .report-container { padding: 12px; }
+      .report-header { padding: 20px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stat-card .stat-value { font-size: 24px; }
+      .section-body { padding: 14px; }
+    }
+
+    /* ── 打印样式 ─────────────────────────────────────────── */
+    @media print {
+      body { background: #fff; }
+      .section-card { box-shadow: none; border: 1px solid #ddd; }
+      .export-bar, .filter-bar { display: none; }
+      .report-container { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="report-container">
+
+  <!-- ══ 报告头部 ══════════════════════════════════════════════════════ -->
+  <div class="report-header">
+    <div>
+      <div class="report-title">🍽️ 营养配餐三重验证报告</div>
+      <div class="report-subtitle">营养科医嘱 — 食堂配餐 — 送餐确认 · 三重核查</div>
+    </div>
+    <div class="report-meta">
+      <div>生成时间：<%= reportDate %></div>
+      <div>数据范围：<%= stats.totalRecords %> 条配餐记录</div>
+      <div>报告编号：VER-<%= timestamp %></div>
+    </div>
+  </div>
+
+  <!-- ══ 统计仪表盘 ══════════════════════════════════════════════════ -->
+  <div class="stats-grid">
+
+    <!-- 合规率 -->
+    <div class="stat-card <%= complianceCardClass %>">
+      <div class="compliance-ring">
+        <svg width="80" height="80" viewBox="0 0 80 80">
+          <circle class="bg" cx="40" cy="40" r="32"/>
+          <circle class="fg <%= complianceRingClass %>" cx="40" cy="40" r="32"
+            stroke-dasharray="<%= 2 * Math.PI * 32 %>"
+            stroke-dashoffset="<%= complianceRingOffset %>"/>
+        </svg>
+        <span class="ring-text"><%= stats.complianceRate %>%</span>
+      </div>
+      <div class="stat-label" style="margin-top:8px">整体合规率</div>
+    </div>
+
+    <!-- 总记录 -->
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--primary)"><%= stats.totalRecords %></div>
+      <div class="stat-label">总配餐记录</div>
+      <div class="stat-sub">患者 × 日期</div>
+    </div>
+
+    <!-- 合规 -->
+    <div class="stat-card success">
+      <div class="stat-value" style="color:var(--success)"><%= stats.statusStats.pass %></div>
+      <div class="stat-label">合规</div>
+      <div class="stat-sub">占比 <%= stats.totalRecords > 0 ? Math.round(stats.statusStats.pass / stats.totalRecords * 100) : 0 %>%</div>
+    </div>
+
+    <!-- 违规 -->
+    <div class="stat-card <%= stats.violationRecords > 0 ? 'danger' : '' %>">
+      <div class="stat-value" style="color:<%= stats.violationRecords > 0 ? 'var(--danger)' : 'var(--success)' %>"><%= stats.violationRecords %></div>
+      <div class="stat-label">违规记录</div>
+      <div class="stat-sub">
+        严重 <%= stats.severityStats.critical %> /
+        超出 <%= stats.severityStats.error %> /
+        偏差 <%= stats.severityStats.warn %>
+      </div>
+    </div>
+
+    <!-- 漏送 -->
+    <div class="stat-card <%= stats.deliveryViolationStats.missingDelivery > 0 ? 'danger' : '' %>">
+      <div class="stat-value" style="color:<%= stats.deliveryViolationStats.missingDelivery > 0 ? 'var(--danger)' : 'var(--success)' %>">
+        <%= stats.deliveryViolationStats.missingDelivery %>
+      </div>
+      <div class="stat-label">疑似漏送</div>
+      <div class="stat-sub">需立即核查</div>
+    </div>
+
+    <!-- 未确认 -->
+    <div class="stat-card <%= stats.deliveryViolationStats.unconfirmedDelivery > 0 ? 'warning' : '' %>">
+      <div class="stat-value" style="color:<%= stats.deliveryViolationStats.unconfirmedDelivery > 0 ? 'var(--warning)' : 'var(--success)' %>">
+        <%= stats.deliveryViolationStats.unconfirmedDelivery %>
+      </div>
+      <div class="stat-label">送餐未确认</div>
+      <div class="stat-sub">请核实签收状态</div>
+    </div>
+
+  </div>
+
+  <!-- ══ 违规明细 ══════════════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">
+      ⚠️ 违规明细
+      <span style="margin-left:auto;font-size:12px;font-weight:400;color:var(--text-secondary)">
+        共 <%= stats.violationRecords %> 条违规记录
+      </span>
+    </div>
+
+    <!-- 筛选栏 -->
+    <div class="filter-bar">
+      <span class="filter-label">筛选：</span>
+      <select id="filterDept" class="filter-select">
+        <option value="">全部科室</option>
+        <% const deptSet = new Set(results.filter(r => r.department).map(r => r.department)); %>
+        <% deptSet.forEach(dept => { %>
+          <option value="<%= dept %>"><%= dept %></option>
+        <% }); %>
+      </select>
+      <select id="filterStatus" class="filter-select">
+        <option value="">全部状态</option>
+        <option value="fail">违规</option>
+        <option value="warn">轻微偏差</option>
+        <option value="pass">合规</option>
+      </select>
+      <select id="filterSeverity" class="filter-select">
+        <option value="">全部严重度</option>
+        <option value="critical">严重违规</option>
+        <option value="error">超出容差</option>
+        <option value="warn">轻微偏差</option>
+      </select>
+      <input type="text" id="filterPatient" class="filter-input" placeholder="搜索患者ID / 住院号…">
+      <button class="btn" onclick="clearFilters()">清除筛选</button>
+    </div>
+
+    <div class="table-wrapper">
+      <table id="violationTable">
+        <thead>
+          <tr>
+            <th class="col-patient" data-sort="patientId">患者ID <span class="sort-icon">↕</span></th>
+            <th class="col-status"  data-sort="overallStatus">状态 <span class="sort-icon">↕</span></th>
+            <th class="col-dept"     data-sort="department">科室 <span class="sort-icon">↕</span></th>
+            <th class="col-type"     data-sort="date">日期 <span class="sort-icon">↕</span></th>
+            <th class="col-nutrient">违规类型</th>
+            <th class="col-values">医嘱值 / 配餐值</th>
+            <th class="col-severity">严重度</th>
+            <th class="col-suggest">整改建议</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (results.filter(r => r.violations.length > 0).length === 0) { %>
+            <tr>
+              <td colspan="8">
+                <div class="empty-state">
+                  <div class="empty-icon">🎉</div>
+                  <div class="empty-title">全部配餐验证通过</div>
+                  <div>各项营养指标均在容差范围内，无违规记录。</div>
+                </div>
+              </td>
+            </tr>
+          <% } else { %>
+            <% results.forEach(result => { %>
+              <% result.violations.forEach((v, idx) => { %>
+                <tr class="violation-row"
+                    data-dept="<%= result.department %>"
+                    data-status="<%= result.overallStatus %>"
+                    data-patient="<%= result.patientId %>"
+                    data-severity="<%= v.severity %>">
+                  <% if (idx === 0) { %>
+                    <td rowspan="<%= result.violations.length %>">
+                      <strong><%= result.patientId %></strong><br>
+                      <span style="font-size:11px;color:var(--text-secondary)"><%= result.admissionNo %></span>
+                    </td>
+                    <td rowspan="<%= result.violations.length %>">
+                      <% if (result.overallStatus === 'pass') { %>
+                        <span class="badge badge-pass">✓ 合规</span>
+                      <% } else if (result.overallStatus === 'warn') { %>
+                        <span class="badge badge-warn">⚠ 偏差</span>
+                      <% } else { %>
+                        <span class="badge badge-error">✗ 违规</span>
+                      <% } %>
+                    </td>
+                    <td rowspan="<%= result.violations.length %>"><%= result.department %></td>
+                    <td rowspan="<%= result.violations.length %>"><%= result.date %></td>
+                  <% } %>
+                  <td>
+                    <% if (v.type === 'nutrition-mismatch') { %>
+                      <%= NUTRIENT_LABELS[v.nutrient]?.label ?? v.nutrient %> 不达标
+                    <% } else if (v.type === 'missing-delivery') { %>
+                      <span style="color:var(--danger);font-weight:600">🚨 疑似漏送</span>
+                    <% } else if (v.type === 'unconfirmed-delivery') { %>
+                      <span style="color:var(--warning);font-weight:600">⚠ 未确认送达</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (v.type === 'nutrition-mismatch') { %>
+                      <%= v.orderedValue ?? '?' %> → <%= v.deliveredValue ?? '?' %>
+                      <span style="font-size:11px;color:var(--text-secondary)">
+                        (<%= v.orderedValue != null && v.deliveredValue != null ? ((v.deliveredValue - v.orderedValue) / v.orderedValue * 100).toFixed(1) : '?' %>%)
+                      </span>
+                    <% } else { %>
+                      —
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (v.severity === 'critical') { %>
+                      <span class="badge badge-critical">严重违规</span>
+                    <% } else if (v.severity === 'error') { %>
+                      <span class="badge badge-error">超出容差</span>
+                    <% } else { %>
+                      <span class="badge badge-warn">轻微偏差</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% const explain = explainResults.find(e => e.patientId === result.patientId && e.date === result.date); %>
+                    <% if (explain) { %>
+                      <% const ve = explain.violationExplains.find(x => x.violation === v || (x.violation.type === v.type && x.violation.nutrient === v.nutrient && x.violation.date === v.date)); %>
+                      <% if (ve && ve.suggestions.length > 0) { %>
+                        <ul style="padding-left:14px;margin:0">
+                          <% ve.suggestions.slice(0,2).forEach(s => { %>
+                            <li><%= s %></li>
+                          <% }); %>
+                        </ul>
+                      <% } %>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }); %>
+            <% }); %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="export-bar">
+      <span style="font-size:12px;color:var(--text-secondary);margin-right:auto">共 <span id="visibleCount">0</span> 条可见记录</span>
+      <button class="btn btn-primary" onclick="exportCsv()">📥 导出CSV</button>
+      <button class="btn" onclick="window.print()">🖨 打印报告</button>
+    </div>
+  </div>
+
+  <!-- ══ 科室分布 ══════════════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">🏥 科室分布</div>
+    <div class="section-body">
+      <% if (stats.deptDistribution.length === 0) { %>
+        <div class="empty-state"><div class="empty-title">暂无科室分布数据</div></div>
+      <% } else { %>
+        <div class="dept-chart">
+          <% stats.deptDistribution.forEach(d => { %>
+            <% const rateClass = d.complianceRate >= 90 ? 'ok' : d.complianceRate >= 70 ? 'warn' : 'fail'; %>
+            <div class="dept-row">
+              <span class="dept-name"><%= d.department %></span>
+              <div class="dept-bar-wrap">
+                <div class="dept-bar <%= rateClass %>" style="width:<%= d.complianceRate %>%"></div>
+              </div>
+              <div class="dept-stats">
+                <span class="dept-rate" style="color:<%= d.complianceRate >= 90 ? 'var(--success)' : d.complianceRate >= 70 ? 'var(--warning)' : 'var(--danger)' %>">
+                  <%= d.complianceRate %>%
+                </span>
+                <span>（<%= d.patientCount - d.violationCount %>/<%= d.patientCount %>）</span>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- ══ 营养素超标率 ══════════════════════════════════════════════════ -->
+  <div class="section-card">
+    <div class="section-header">📊 营养素超标率分析</div>
+    <div class="section-body">
+      <div class="nutrient-radar">
+        <% stats.nutrientViolationRates.forEach(n => { %>
+          <% const rate = n.violationRate; %>
+          <% const levelClass = rate > 30 ? 'high-violation' : rate > 10 ? 'mid-violation' : 'low-violation'; %>
+          <% const barClass = rate > 30 ? 'danger' : rate > 10 ? 'warn' : 'ok'; %>
+          <div class="nutrient-item <%= levelClass %>">
+            <div class="nutrient-name">
+              <%= NUTRIENT_LABELS[n.nutrient]?.label ?? n.nutrient %>
+              <span style="font-size:11px;color:var(--text-secondary);font-weight:400">（<%= NUTRIENT_LABELS[n.nutrient]?.unit ?? '' %>）</span>
+            </div>
+            <div class="nutrient-rate"><%= rate %>%</div>
+            <div class="nutrient-meta">违规 <%= n.violationCount %> / 检测 <%= n.totalChecked %></div>
+            <div class="nutrient-bar-wrap">
+              <div class="nutrient-bar <%= barClass %>" style="width:<%= Math.min(rate, 100) %>%"></div>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 高发违规类型 ══════════════════════════════════════════════════ -->
+  <% if (stats.topViolations.length > 0) { %>
+  <div class="section-card">
+    <div class="section-header">🔍 高发违规类型 TOP5</div>
+    <div class="section-body">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>违规类型</th>
+            <th>描述</th>
+            <th class="text-right">次数</th>
+            <th class="text-right">占比</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% stats.topViolations.forEach((tv, i) => { %>
+            <tr>
+              <td class="text-center"><%= i + 1 %></td>
+              <td><%= tv.type %></td>
+              <td><%= tv.description %></td>
+              <td class="text-right"><strong><%= tv.count %></strong></td>
+              <td class="text-right"><%= tv.percentage %>%</td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- ══ 页脚 ══════════════════════════════════════════════════════════ -->
+  <div style="text-align:center;padding:20px;font-size:11px;color:var(--text-secondary);border-top:1px solid var(--border);margin-top:8px">
+    本报告由 <strong>营养配餐三重验证系统</strong> 自动生成 · 仅供参考，以实际核查为准<br>
+    数据来源：营养科医嘱 / 食堂配餐记录 / 送餐确认单
+  </div>
+
+</div><!-- /report-container -->
+
+<script>
+  // ── 表格筛选 ───────────────────────────────────────────────────────
+  const filterDept     = document.getElementById('filterDept');
+  const filterStatus   = document.getElementById('filterStatus');
+  const filterSeverity = document.getElementById('filterSeverity');
+  const filterPatient  = document.getElementById('filterPatient');
+  const visibleCount   = document.getElementById('visibleCount');
+
+  function applyFilters() {
+    const dept     = filterDept.value;
+    const status   = filterStatus.value;
+    const severity = filterSeverity.value;
+    const patient  = filterPatient.value.toLowerCase();
+
+    const rows = document.querySelectorAll('.violation-row');
+    let count = 0;
+    rows.forEach(row => {
+      const matchDept     = !dept     || row.dataset.dept     === dept;
+      const matchStatus   = !status   || row.dataset.status   === status;
+      const matchSeverity = !severity || row.dataset.severity === severity;
+      const matchPatient = !patient  || row.dataset.patient.toLowerCase().includes(patient);
+
+      if (matchDept && matchStatus && matchSeverity && matchPatient) {
+        row.style.display = '';
+        count++;
+      } else {
+        row.style.display = 'none';
+      }
+    });
+    if (visibleCount) visibleCount.textContent = count;
+  }
+
+  filterDept.addEventListener('change', applyFilters);
+  filterStatus.addEventListener('change', applyFilters);
+  filterSeverity.addEventListener('change', applyFilters);
+  filterPatient.addEventListener('input', applyFilters);
+
+  function clearFilters() {
+    filterDept.value = '';
+    filterStatus.value = '';
+    filterSeverity.value = '';
+    filterPatient.value = '';
+    applyFilters();
+  }
+
+  // 初始化计数
+  applyFilters();
+
+  // ── 表格排序 ───────────────────────────────────────────────────────
+  const ths = document.querySelectorAll('th[data-sort]');
+  ths.forEach(th => {
+    th.addEventListener('click', () => {
+      const key = th.dataset.sort;
+      const dir = th.classList.contains('sorted-asc') ? 'desc' : 'asc';
+      ths.forEach(t => { t.classList.remove('sorted', 'sorted-asc', 'sorted-desc'); });
+      th.classList.add('sorted', `sorted-${dir}`);
+      sortTable(key, dir);
+    });
+  });
+
+  function sortTable(key, direction) {
+    const tbody = document.querySelector('#violationTable tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    const dir = direction === 'asc' ? 1 : -1;
+
+    // 找出有 violation-row 的行并按 patientId 排序
+    const violationRows = rows.filter(r => r.classList.contains('violation-row'));
+    violationRows.sort((a, b) => {
+      const aVal = a.dataset[key] ?? a.querySelector('td')?.textContent ?? '';
+      const bVal = b.dataset[key] ?? b.querySelector('td')?.textContent ?? '';
+      return aVal.localeCompare(bVal) * dir;
+    });
+
+    violationRows.forEach(row => tbody.appendChild(row));
+  }
+
+  // ── CSV 导出 ───────────────────────────────────────────────────────
+  function exportCsv() {
+    const rows = document.querySelectorAll('.violation-row');
+    const headers = ['患者ID', '住院号', '科室', '日期', '状态', '违规类型', '营养素', '医嘱值', '配餐值', '偏离度', '严重度'];
+    const lines = [headers.join(',')];
+
+    rows.forEach(row => {
+      if (row.style.display === 'none') return;
+      const tds = row.querySelectorAll('td');
+      if (tds.length < 7) return;
+      const line = [
+        tds[0].textContent.trim().split('\n')[0],
+        tds[0].querySelector('span')?.textContent.trim() ?? '',
+        tds[2]?.textContent.trim() ?? '',
+        tds[3]?.textContent.trim() ?? '',
+        tds[1]?.querySelector('.badge')?.textContent.trim() ?? '',
+        tds[4]?.textContent.trim() ?? '',
+        tds[5]?.textContent.trim() ?? '',
+        tds[6]?.textContent.trim() ?? '',
+      ].map(v => `"${v.replace(/"/g, '""')}"`);
+      lines.push(line.join(','));
+    });
+
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'verification-violations-<%= timestamp %>.csv';
+    a.click();
+  }
+</script>
+</body>
+</html>
